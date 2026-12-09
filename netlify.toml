@@ -1,0 +1,9 @@
+# Site statique : rien a construire, la racine du depot est le site.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
