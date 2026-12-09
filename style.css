@@ -1,60 +1,133 @@
-/* Monde visuel unique : une salle plongee dans le noir, un ecran bleu.
-   Pas de theme clair : la page est faite pour un amphi lumieres eteintes. */
+/* ===================================================================
+   La Fosse — direction artistique reprise du Loto de Noel du BDE :
+   bordeaux profond, or en degrade, lisere fin, Montserrat pour le
+   texte. Seul le motif de fond change : des bulles et des vagues a la
+   place des flocons, meme couleur et meme densite.
+   =================================================================== */
+
+@font-face {
+  font-family: Aukera;
+  src: url("fonts/Aukera.otf");
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
-  --abysse:   #04111f;
-  --eau:      #0a2135;
-  --eau-clair:#13395a;
-  --ecume:    #e8f4fb;
-  --brume:    #8fb3c9;
-  --sonar:    #2fd6c3;
-  --alerte:   #ffb24a;
-  --perle:    #ff7ab8;
-  --display: "Archivo", "Arial Black", sans-serif;
-  --texte: "IBM Plex Sans", system-ui, sans-serif;
+  --creme:  #f5e9d0;
+  --or:     #e3b752;
+  --or2:    #f7dc8f;
+  --encre:  #160307;
+  --rouge:  #b3121b;
+  --vin:    #4a0d20;
+  --vin2:   #2a0712;
+  --titre: Aukera, "Lilita One", "Arial Black", sans-serif;
+  --texte: Montserrat, system-ui, sans-serif;
 }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+
 body {
-  background: radial-gradient(120% 80% at 50% 0%, var(--eau) 0%, var(--abysse) 70%);
-  color: var(--ecume);
+  background-color: var(--vin2);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(122, 24, 48, .9), rgba(42, 7, 18, 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23e3b752' stroke-opacity='.09' stroke-width='1.2'%3E%3Ccircle cx='28' cy='26' r='8'/%3E%3Ccircle cx='92' cy='72' r='5'/%3E%3Ccircle cx='62' cy='104' r='3'/%3E%3Ccircle cx='104' cy='18' r='2.5'/%3E%3Cpath d='M0 58q15-11 30 0t30 0 30 0 30 0'/%3E%3Cpath d='M0 88q15-11 30 0t30 0 30 0 30 0'/%3E%3C/g%3E%3C/svg%3E");
+  color: #fff;
   font-family: var(--texte);
   display: flex; flex-direction: column;
-  padding: max(16px, env(safe-area-inset-left));
+  padding: max(18px, env(safe-area-inset-left));
 }
-h1, h2, .chiffre { font-family: var(--display); text-wrap: balance; margin: 0; }
-.chiffre { font-variant-numeric: tabular-nums; }
+
+/* --- typographie ------------------------------------------------- */
+
+.chapeau {
+  font: 800 12px/1 var(--texte);
+  letter-spacing: .48em;
+  text-transform: uppercase;
+  color: var(--or);
+  margin: 0 0 10px;
+}
+
+h1, h2, .titre {
+  font-family: var(--titre);
+  font-weight: 400;
+  letter-spacing: .01em;
+  line-height: 1.02;
+  margin: 0;
+  background: linear-gradient(var(--or2) 0%, var(--or) 45%, #b8862b 65%, #f3d47e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-wrap: balance;
+}
+
+.chiffre { font-variant-numeric: tabular-nums; font-family: var(--titre); }
+.creme { color: var(--creme); }
+.doux { color: rgba(245, 233, 208, .62); font-size: .92rem; }
+
+/* --- blocs -------------------------------------------------------- */
+
 .ecran { display: none; flex: 1; flex-direction: column; gap: 18px; justify-content: center; }
 .ecran[data-actif] { display: flex; }
+
 .carte {
-  background: color-mix(in oklab, var(--eau) 80%, black);
-  border: 1px solid var(--eau-clair);
-  border-radius: 14px; padding: 18px;
+  background: linear-gradient(180deg, rgba(74, 13, 32, .72), rgba(22, 3, 7, .72));
+  border: 1px solid rgba(227, 183, 82, .32);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
 }
-label { display: block; font-size: .85rem; color: var(--brume); margin-bottom: 6px; }
+
+label { display: block; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase;
+        color: var(--or); margin-bottom: 8px; font-weight: 700; }
+
 input {
-  width: 100%; padding: 14px; font-size: 1.1rem; font-family: var(--texte);
-  background: var(--abysse); color: var(--ecume);
-  border: 1px solid var(--eau-clair); border-radius: 10px;
+  width: 100%; padding: 15px; font-size: 1.05rem; font-family: var(--texte); font-weight: 600;
+  background: rgba(22, 3, 7, .75); color: var(--creme);
+  border: 1px solid rgba(227, 183, 82, .3); border-radius: 12px;
 }
-input:focus-visible, button:focus-visible { outline: 2px solid var(--sonar); outline-offset: 2px; }
+input::placeholder { color: rgba(245, 233, 208, .35); font-weight: 400; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--or2); outline-offset: 3px; }
+
 button {
-  width: 100%; padding: 14px; font-size: 1rem; font-weight: 600;
-  font-family: var(--texte); cursor: pointer;
-  background: var(--sonar); color: var(--abysse);
-  border: 0; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; border: 0; cursor: pointer;
+  font: 800 15px var(--texte); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--encre);
+  background: linear-gradient(135deg, var(--or2), #d9ab45 55%, #b8862b);
+  padding: 16px 26px; border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(227, 183, 82, .25);
+  transition: transform .15s, filter .15s;
 }
-button.secondaire { background: transparent; color: var(--brume); border: 1px solid var(--eau-clair); }
-button[disabled] { opacity: .45; cursor: not-allowed; }
-.erreur { color: var(--alerte); font-size: .9rem; min-height: 1.2em; }
-.brume { color: var(--brume); }
-.jauge { height: 8px; background: var(--eau-clair); border-radius: 99px; overflow: hidden; }
-.jauge > i { display: block; height: 100%; background: var(--sonar); transition: width .25s linear; }
-.jauge.urgent > i { background: var(--alerte); }
+button:hover { filter: brightness(1.06); }
+button:active { transform: scale(.97); }
+button.secondaire {
+  background: transparent; color: var(--or);
+  border: 1px solid rgba(227, 183, 82, .4); box-shadow: none;
+}
+button[disabled] { opacity: .4; cursor: not-allowed; }
+
+.erreur { color: #ff9f9f; font-size: .9rem; min-height: 1.2em; margin: 0; }
+
+/* --- chrono ------------------------------------------------------- */
+
+.jauge { height: 10px; background: rgba(227, 183, 82, .14); border-radius: 99px; overflow: hidden; }
+.jauge > i {
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #b8862b, var(--or2));
+  transition: width .2s linear;
+}
+.jauge.urgent > i { background: linear-gradient(90deg, #7a1830, var(--rouge)); }
+
+/* --- essais ------------------------------------------------------- */
+
 .essais { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .essais li {
-  font-size: .9rem; padding: 5px 10px; border-radius: 99px;
-  background: var(--eau); color: var(--brume); text-decoration: line-through;
+  font-size: .88rem; font-weight: 600; padding: 6px 12px; border-radius: 99px;
+  background: rgba(22, 3, 7, .6); color: rgba(245, 233, 208, .5);
+  border: 1px solid rgba(227, 183, 82, .18); text-decoration: line-through;
 }
-.essais li.ok { background: var(--sonar); color: var(--abysse); text-decoration: none; font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .jauge > i { transition: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
