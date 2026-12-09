@@ -11,7 +11,11 @@
   body { padding: 3vh 4vw; }
   .ecran { gap: 3vh; }
   .xxl { font-size: clamp(2.6rem, 7.5vw, 6.5rem); }
-  .code-salle { font-size: clamp(3.5rem, 14vw, 11rem); letter-spacing: .08em; }
+  /* Aukera est tres large : a 14vw, un code de six lettres sortait de
+     l'ecran. Dimensionne pour que huit caracteres, le maximum permis,
+     tiennent sur une ligne au videoprojecteur. */
+  .code-salle { font-size: clamp(2.2rem, 10vw, 8rem); letter-spacing: .02em;
+                line-height: 1.05; overflow-wrap: anywhere; }
   .compteurs { display: flex; gap: 2vw; flex-wrap: wrap; }
   .compteurs > div { flex: 1 1 180px; text-align: center; }
   .compteurs .chiffre { font-size: clamp(2.2rem, 5.5vw, 4.5rem); color: var(--or); }
@@ -76,11 +80,17 @@
   <h1 class="xxl">La Fosse</h1>
   <div class="carte">
     <label for="code">Code de la salle</label>
-    <input id="code" autocapitalize="characters" maxlength="8" placeholder="FOSSE">
-    <label for="token" style="margin-top:16px">Jeton d'animateur</label>
-    <input id="token" autocomplete="off" placeholder="uuid">
+    <input id="code" autocapitalize="characters" maxlength="8" placeholder="AMPHI">
+    <p class="doux" style="margin:8px 0 0">Choisis le code que tu veux : s'il est
+      libre, la salle est creee. Si tu reviens sur une salle ouverte depuis ce
+      navigateur, tu reprends la main automatiquement.</p>
+    <label for="token" style="margin-top:18px">Jeton d'animateur
+      <span style="color:rgba(245,233,208,.45);font-weight:400;text-transform:none;
+                   letter-spacing:0">— seulement pour reprendre une salle depuis un
+        autre appareil</span></label>
+    <input id="token" autocomplete="off" placeholder="facultatif">
   </div>
-  <button id="btn-regie">Ouvrir la regie</button>
+  <button id="btn-regie">Creer ou ouvrir la salle</button>
   <p class="erreur" id="erreur-config"></p>
 </div>
 
@@ -88,6 +98,7 @@
   <p class="chapeau">Rejoignez la partie</p>
   <div class="code-salle titre" id="lobby-code">—</div>
   <p class="doux" id="lobby-url"></p>
+  <p class="doux" id="lobby-info"></p>
   <div class="carte compteurs">
     <div><p class="chapeau">Plongeurs</p><div class="chiffre" id="lobby-joueurs">0</div></div>
   </div>
@@ -149,20 +160,82 @@ try {
   if (g) { $("code").value = g.salle; $("token").value = g.jeton; }
 } catch (e) {}
 
+// Le jeton d'animateur est garde en local et par code de salle : on peut
+// recharger la page ou fermer l'onglet sans perdre la main sur la partie.
+function jetonMemorise(code) {
+  try {
+    const t = JSON.parse(localStorage.getItem("fosse-regie") || "{}");
+    return t[code] || "";
+  } catch (e) { return ""; }
+}
+function memorise(code, t) {
+  try {
+    const tout = JSON.parse(localStorage.getItem("fosse-regie") || "{}");
+    tout[code] = t;
+    localStorage.setItem("fosse-regie", JSON.stringify(tout));
+  } catch (e) {}
+}
+
+async function verifieSalle() {
+  const { data, error } = await sb.rpc("stats_salle",
+    { p_code: salle, p_host_token: jeton });
+  return (!error && data && data.ok) ? data : null;
+}
+
 $("btn-regie").addEventListener("click", async () => {
   salle = $("code").value.trim().toUpperCase();
-  jeton = $("token").value.trim();
-  const { data, error } = await sb.rpc("stats_salle", { p_code: salle, p_host_token: jeton });
-  if (error || !data || !data.ok) { $("erreur-config").textContent = "Code ou jeton refuse."; return; }
-  try { localStorage.setItem("fosse-regie", JSON.stringify({ salle, jeton })); } catch (e) {}
+  if (!salle) { $("erreur-config").textContent = "Choisis un code."; return; }
+  $("btn-regie").disabled = true;
+  $("erreur-config").textContent = "";
+
+  // 1. On a deja le jeton de cette salle : on reprend la main dessus.
+  jeton = $("token").value.trim() || jetonMemorise(salle);
+  let etat = jeton ? await verifieSalle() : null;
+  let creees = null;
+
+  // 2. Sinon on cree la salle, avec toutes les questions dans l'ordre.
+  if (!etat) {
+    const { data: qs, error: eq } = await sb.from("questions")
+      .select("id").order("id");
+    if (eq || !qs || !qs.length) {
+      $("erreur-config").textContent = "Aucune question en base.";
+      $("btn-regie").disabled = false; return;
+    }
+    const { data, error } = await sb.rpc("creer_salle",
+      { p_code: salle, p_question_ids: qs.map(q => q.id) });
+    creees = data && data.questions;
+    if (error || !data) {
+      $("erreur-config").textContent =
+        "Ce code est deja pris. Prends-en un autre, ou colle le jeton de cette salle.";
+      $("btn-regie").disabled = false; return;
+    }
+    jeton = data.host_token;
+    etat = await verifieSalle();
+  }
+
+  $("btn-regie").disabled = false;
+  if (!etat) { $("erreur-config").textContent = "Ouverture impossible."; return; }
+  memorise(salle, jeton);
+
+  // Les lettres d'Aukera sont magnifiques, ses chiffres sont ambigus. Un
+  // code que cent personnes doivent recopier n'a pas le droit d'etre
+  // ambigu : des qu'il contient un chiffre, on repasse en Montserrat.
   $("lobby-code").textContent = salle;
+  $("lobby-code").style.fontFamily = /[0-9]/.test(salle)
+    ? "var(--texte)" : "var(--titre)";
+  $("lobby-code").style.fontWeight = /[0-9]/.test(salle) ? "800" : "400";
   $("lobby-url").textContent =
     location.href.replace(/host\.html.*$/, "") + "?salle=" + salle;
-  $("lobby-joueurs").textContent = data.joueurs;
+  $("lobby-joueurs").textContent = etat.joueurs;
+  // room_questions n'est pas lisible depuis le navigateur, et c'est voulu :
+  // elle contient l'ordre des questions. On n'affiche donc le compte qu'au
+  // moment de la creation, ou on l'a sous la main.
+  $("lobby-info").textContent = creees ? creees + " questions chargees." : "";
   montre("lobby");
   sb.channel("lobby-" + salle)
     .on("postgres_changes",
-        { event: "INSERT", schema: "public", table: "players", filter: "room_code=eq." + salle },
+        { event: "INSERT", schema: "public", table: "players",
+          filter: "room_code=eq." + salle },
         () => { $("lobby-joueurs").textContent = +$("lobby-joueurs").textContent + 1; })
     .subscribe();
 });
