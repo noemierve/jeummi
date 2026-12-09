@@ -312,8 +312,10 @@ function finDeTemps() {
   const avant = manches[numeroCourant - 1];
   const apres = manches[numeroCourant];
   if (apres && avant && apres !== avant) {
-    $("manche-titre").textContent =
-      apres.charAt(0).toUpperCase() + apres.slice(1);
+    // Le chiffre sort d'Aukera : « Manche 2 » s'y lisait « Manche Ǝ ».
+    const titre = apres.charAt(0).toUpperCase() + apres.slice(1);
+    $("manche-titre").innerHTML = echappe(titre).replace(
+      /(\d+)/, '<span class="chiffre">$1</span>');
     montre("manche");
     setTimeout(suivante, 6000);
   } else suivante();
