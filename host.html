@@ -27,7 +27,8 @@
   .niche:last-child { border-bottom: 0; }
   .niche .nom { font-family: var(--titre); font-size: clamp(1.3rem, 3vw, 2.4rem); color: var(--creme); }
   .niche .doux { color: rgba(245,233,208,.8); font-size: clamp(.85rem,1.6vw,1.2rem); }
-  .niche .pts { font-family: var(--titre); font-size: clamp(1.3rem, 3vw, 2.4rem); color: var(--or); }
+  .niche .pts { font-family: var(--texte); font-weight: 800; font-variant-numeric: tabular-nums;
+                font-size: clamp(1.3rem, 3vw, 2.4rem); color: var(--or); }
   @keyframes surgit { to { opacity: 1; transform: none; } }
 
   /* Classement anime : chaque ligne glisse vers sa nouvelle place. */
@@ -41,7 +42,7 @@
     background: linear-gradient(180deg, #3d0b1a, #240610);
     will-change: transform;
   }
-  .ligne .rang { font-family: var(--titre); font-size: clamp(1rem,2.2vw,1.8rem);
+  .ligne .rang { font-family: var(--texte); font-weight: 800; font-size: clamp(1rem,2.2vw,1.8rem);
                  color: rgba(245,233,208,.45); text-align: right; }
   .ligne .qui { min-width: 0; }
   .ligne .pseudo { font-weight: 700; font-size: clamp(1rem,2.2vw,1.7rem); color: var(--creme);
@@ -51,7 +52,8 @@
   .ligne .barre > i { display: block; height: 100%; width: 0; border-radius: 99px;
                       background: linear-gradient(90deg,#b8862b,var(--or2));
                       transition: width .9s cubic-bezier(.22,1,.36,1); }
-  .ligne .score { font-family: var(--titre); font-size: clamp(1.1rem,2.6vw,2rem);
+  .ligne .score { font-family: var(--texte); font-weight: 800; font-variant-numeric: tabular-nums;
+                  font-size: clamp(1.1rem,2.6vw,2rem);
                   color: var(--or); text-align: right; }
   .ligne .gain { display: block; font-family: var(--texte); font-weight: 800;
                  font-size: clamp(.7rem,1.3vw,1rem); color: var(--creme); opacity: 0; }

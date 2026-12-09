@@ -7,7 +7,11 @@
 
 @font-face {
   font-family: Aukera;
-  src: url("fonts/Aukera.otf");
+  /* woff2 d'abord : 16 Ko contre 29 pour l'OTF. A cent telephones qui
+     chargent la page en meme temps, l'ecart se voit. */
+  src: url("fonts/Aukera.woff2") format("woff2"),
+       url("fonts/Aukera.woff") format("woff"),
+       url("fonts/Aukera.otf") format("opentype");
   font-display: swap;
 }
 
@@ -61,7 +65,11 @@ h1, h2, .titre {
   text-wrap: balance;
 }
 
-.chiffre { font-variant-numeric: tabular-nums; font-family: var(--titre); }
+/* Aukera est superbe en titre mais ses chiffres sont decoratifs : a dix
+   metres, 63 se lit mal. Les nombres passent donc en Montserrat gras,
+   comme sur le Loto. */
+.chiffre { font-variant-numeric: tabular-nums; font-family: var(--texte);
+           font-weight: 800; letter-spacing: -.01em; }
 .creme { color: var(--creme); }
 .doux { color: rgba(245, 233, 208, .62); font-size: .92rem; }
 
