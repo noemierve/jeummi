@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Regie · La Fosse</title>
+<title>Régie · La Fosse</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -86,7 +86,7 @@
     <label for="code">Code de la salle</label>
     <input id="code" autocapitalize="characters" maxlength="8" placeholder="AMPHI">
     <p class="doux" style="margin:8px 0 0">Choisis le code que tu veux : s'il est
-      libre, la salle est creee. Si tu reviens sur une salle ouverte depuis ce
+      libre, la salle est créée. Si tu reviens sur une salle ouverte depuis ce
       navigateur, tu reprends la main automatiquement.</p>
     <label for="token" style="margin-top:18px">Jeton d'animateur
       <span style="color:rgba(245,233,208,.45);font-weight:400;text-transform:none;
@@ -94,7 +94,7 @@
         autre appareil</span></label>
     <input id="token" autocomplete="off" placeholder="facultatif">
   </div>
-  <button id="btn-regie">Creer ou ouvrir la salle</button>
+  <button id="btn-regie">Créer ou ouvrir la salle</button>
   <p class="erreur" id="erreur-config"></p>
 </div>
 
@@ -106,7 +106,7 @@
   <div class="carte compteurs">
     <div><p class="chapeau">Plongeurs</p><div class="chiffre" id="lobby-joueurs">0</div></div>
   </div>
-  <div class="pilotage"><button id="btn-suivante">Lancer la premiere question</button></div>
+  <div class="pilotage"><button id="btn-suivante">Lancer la première question</button></div>
 </div>
 
 <div class="ecran" id="ecran-question">
@@ -117,11 +117,11 @@
   <div class="jauge" id="h-jauge"><i style="width:100%"></i></div>
   <div class="carte compteurs">
     <div><p class="chapeau">Secondes</p><div class="chiffre" id="h-chrono">20</div></div>
-    <div><p class="chapeau">Ont trouve</p><div class="chiffre" id="h-valides">0</div></div>
+    <div><p class="chapeau">Ont trouvé</p><div class="chiffre" id="h-valides">0</div></div>
     <div><p class="chapeau">Cherchent encore</p><div class="chiffre" id="h-cherchent">0</div></div>
   </div>
   <div class="pilotage">
-    <button id="btn-cloturer" class="secondaire">Cloturer maintenant</button>
+    <button id="btn-cloturer" class="secondaire">Clôturer maintenant</button>
   </div>
 </div>
 
@@ -210,7 +210,7 @@ $("btn-regie").addEventListener("click", async () => {
     creees = data && data.questions;
     if (error || !data) {
       $("erreur-config").textContent =
-        "Ce code est deja pris. Prends-en un autre, ou colle le jeton de cette salle.";
+        "Ce code est déjà pris. Prends-en un autre, ou colle le jeton de cette salle.";
       $("btn-regie").disabled = false; return;
     }
     jeton = data.host_token;
@@ -234,7 +234,7 @@ $("btn-regie").addEventListener("click", async () => {
   // room_questions n'est pas lisible depuis le navigateur, et c'est voulu :
   // elle contient l'ordre des questions. On n'affiche donc le compte qu'au
   // moment de la creation, ou on l'a sous la main.
-  $("lobby-info").textContent = creees ? creees + " questions chargees." : "";
+  $("lobby-info").textContent = creees ? creees + " questions chargées." : "";
   montre("lobby");
   sb.channel("lobby-" + salle)
     .on("postgres_changes",
@@ -248,7 +248,7 @@ async function suivante() {
   clearInterval(minuteurSuite);
   $("btn-suivante-2").textContent = "Question suivante";
   const { data, error } = await sb.rpc("salle_suivante", { p_code: salle, p_host_token: jeton });
-  if (error || !data.ok) { alert("Impossible de passer a la question suivante."); return; }
+  if (error || !data.ok) { alert("Impossible de passer à la question suivante."); return; }
   if (data.etat === "finished") {
     clearInterval(minuteur); clearInterval(sondage);
     const { data: top } = await sb.from("players").select("nickname,total_score")
@@ -330,7 +330,7 @@ async function cloture() {
   clearInterval(minuteur); clearInterval(sondage);
   const { data, error } = await sb.rpc("cloturer_manche",
     { p_code: salle, p_host_token: jeton });
-  if (error || !data.ok) { alert("Cloture impossible."); return; }
+  if (error || !data.ok) { alert("Clôture impossible."); return; }
 
   const niches = data.niches || [];
   $("res-niches").innerHTML = niches.length
@@ -339,7 +339,7 @@ async function cloture() {
         + '<span class="nom">' + echappe(n.reponse) + "</span>"
         + '<span class="doux">' + echappe((n.pseudos || []).join(", ")) + "</span>"
         + '<span class="pts">' + points(n.points) + "</span></div>").join("")
-    : '<p class="doux">Aucune reponse valide sur cette manche.</p>';
+    : '<p class="doux">Aucune réponse valide sur cette manche.</p>';
   montre("resultats");
 
   // Le classement entre apres les trouvailles, pour qu'on les lise d'abord.

@@ -14,7 +14,7 @@
   <div>
     <p class="chapeau">BDE MMI Mafia</p>
     <h1 style="font-size:clamp(2.8rem,15vw,4rem)">La Fosse</h1>
-    <p class="doux" style="margin-top:10px">Plus ta reponse est rare, plus tu descends.</p>
+    <p class="doux" style="margin-top:10px">Plus ta réponse est rare, plus tu descends.</p>
   </div>
   <div class="carte">
     <label for="code">Code de la salle</label>
@@ -29,7 +29,7 @@
 <div class="ecran" id="ecran-attente">
   <p class="chapeau">BDE MMI Mafia</p>
   <h2 style="font-size:2rem" id="attente-titre">Tu es dans la salle</h2>
-  <p class="doux" id="attente-detail">L'animateur lance la premiere question.</p>
+  <p class="doux" id="attente-detail">L'animateur lance la première question.</p>
   <div class="carte" style="text-align:center">
     <p class="chapeau" style="letter-spacing:.3em">Score total</p>
     <div class="chiffre" id="attente-total" style="font-size:3rem;color:var(--or)">0 m</div>
@@ -43,7 +43,7 @@
   </div>
   <div class="jauge" id="q-jauge"><i style="width:100%"></i></div>
   <div class="carte">
-    <label for="q-saisie">Ta reponse — retape autant que tu veux</label>
+    <label for="q-saisie">Ta réponse — retape autant que tu veux</label>
     <input id="q-saisie" autocomplete="off" autocorrect="off" spellcheck="false"
            enterkeyhint="send" placeholder="Tape et valide">
     <p class="erreur" id="q-etat"></p>
@@ -53,20 +53,20 @@
 
 <div class="ecran" id="ecran-valide" style="text-align:center">
   <div>
-    <p class="chapeau">Reponse validee</p>
+    <p class="chapeau">Réponse validée</p>
     <h2 id="v-reponse" style="font-size:clamp(2.2rem,12vw,3.4rem)">—</h2>
   </div>
   <div class="carte">
-    <p class="doux" style="margin:0 0 6px">Secondes avant le resultat</p>
+    <p class="doux" style="margin:0 0 6px">Secondes avant le résultat</p>
     <div class="chiffre" id="v-chrono" style="font-size:4.5rem;color:var(--or);line-height:1">20</div>
     <div class="jauge" style="margin-top:14px" id="v-jauge"><i style="width:100%"></i></div>
   </div>
-  <p class="doux" id="v-detail">Les points dependent du nombre de joueurs qui ont trouve la meme chose.</p>
+  <p class="doux" id="v-detail">Les points dépendent du nombre de joueurs qui ont trouvé la même chose.</p>
 </div>
 
 <div class="ecran" id="ecran-resultat" style="text-align:center">
   <div class="carte">
-    <p class="chapeau" id="r-libelle">Ta reponse</p>
+    <p class="chapeau" id="r-libelle">Ta réponse</p>
     <div class="titre" id="r-reponse" style="font-size:2rem">—</div>
     <div class="chiffre" id="r-points" style="font-size:3.4rem;color:var(--or);margin-top:6px">0 m</div>
     <p class="doux" id="r-detail" style="margin-bottom:0"></p>
@@ -105,7 +105,7 @@ $("btn-rejoindre").addEventListener("click", async () => {
   $("btn-rejoindre").disabled = true;
   const { data, error } = await sb.rpc("rejoindre", { p_code: code, p_nickname: pseudo });
   $("btn-rejoindre").disabled = false;
-  if (error) { $("erreur-entree").textContent = "Connexion impossible. Reessaie."; return; }
+  if (error) { $("erreur-entree").textContent = "Connexion impossible. Réessaie."; return; }
   if (!data.ok) { $("erreur-entree").textContent = data.erreur; return; }
   salle = code; moi = data.player_id;
   try { localStorage.setItem("fosse", JSON.stringify({ salle, pseudo })); } catch (e) {}
@@ -145,19 +145,19 @@ async function applique(r) {
     clearInterval(minuteur);
     const { data } = await sb.rpc("mon_resultat", { p_code: salle, p_player: moi });
     $("r-reponse").textContent = data.reponse || "Rien de valide";
-    $("r-libelle").textContent = data.reponse ? "Ta reponse" : "Cette manche";
+    $("r-libelle").textContent = data.reponse ? "Ta réponse" : "Cette manche";
     $("r-points").textContent = points(data.points);
     $("r-total").textContent = points(data.total);
     $("r-detail").textContent = data.reponse
       ? (data.trouveurs > 1
-          ? data.trouveurs + " joueurs ont trouve la meme chose."
-          : "Personne d'autre n'y a pense.")
-      : (data.essais > 0 ? data.essais + " essais, aucun reconnu." : "Pas de reponse.");
+          ? data.trouveurs + " joueurs ont trouvé la même chose."
+          : "Personne d'autre n'y a pensé.")
+      : (data.essais > 0 ? data.essais + " essais, aucun reconnu." : "Pas de réponse.");
     montre("resultat");
   } else if (r.status === "finished") {
     clearInterval(minuteur);
-    $("attente-titre").textContent = "Partie terminee";
-    $("attente-detail").textContent = "Regarde l'ecran pour le classement final.";
+    $("attente-titre").textContent = "Partie terminée";
+    $("attente-detail").textContent = "Regarde l'écran pour le classement final.";
     const { data: p } = await sb.from("players").select("total_score").eq("id", moi).single();
     $("attente-total").textContent = points(p ? p.total_score : 0);
     montre("attente");
@@ -185,9 +185,9 @@ function lanceChrono() {
       clearInterval(minuteur);
       $("q-saisie").disabled = true;
       $("v-chrono").textContent = "0";
-      $("v-detail").textContent = "Resultats dans un instant.";
+      $("v-detail").textContent = "Résultats dans un instant.";
       if ($("ecran-question").hasAttribute("data-actif")) {
-        $("q-etat").textContent = "Temps ecoule.";
+        $("q-etat").textContent = "Temps écoulé.";
       }
     }
   };
@@ -202,7 +202,7 @@ $("q-saisie").addEventListener("keydown", async (ev) => {
   $("q-saisie").value = "";
   const { data, error } = await sb.rpc("repondre",
     { p_code: salle, p_player: moi, p_raw: mot });
-  if (error) { $("q-etat").textContent = "Reseau lent, retape."; return; }
+  if (error) { $("q-etat").textContent = "Réseau lent, retape."; return; }
   if (data.etat === "valide" || data.etat === "deja_valide") {
     $("v-reponse").textContent = data.reponse || mot;
     $("q-saisie").disabled = true;
