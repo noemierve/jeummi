@@ -138,6 +138,12 @@
   <div class="pilotage"><button id="btn-suivante-2">Question suivante</button></div>
 </div>
 
+<div class="ecran" id="ecran-manche" style="text-align:center;justify-content:center">
+  <p class="chapeau">La fosse se creuse</p>
+  <h1 class="xxl" id="manche-titre">Manche 2</h1>
+  <p class="doux" id="manche-detail">Les questions se corsent.</p>
+</div>
+
 <div class="ecran" id="ecran-fin">
   <p class="chapeau">Fond atteint</p>
   <h1 class="xxl">Classement final</h1>
@@ -151,6 +157,7 @@ const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
 let salle = null, jeton = null, finChrono = 0, dureeChrono = 20000;
 let minuteur = null, sondage = null, clotureLancee = false, minuteurSuite = null;
+let manches = [], numeroCourant = 0;   // categorie de chaque question, dans l'ordre
 let totauxPrecedents = {};   // pseudo -> score avant la manche
 
 function montre(nom) {
@@ -200,7 +207,7 @@ $("btn-regie").addEventListener("click", async () => {
   // 2. Sinon on cree la salle, avec toutes les questions dans l'ordre.
   if (!etat) {
     const { data: qs, error: eq } = await sb.from("questions")
-      .select("id").order("id");
+      .select("id,category").order("id");
     if (eq || !qs || !qs.length) {
       $("erreur-config").textContent = "Aucune question en base.";
       $("btn-regie").disabled = false; return;
@@ -216,6 +223,11 @@ $("btn-regie").addEventListener("click", async () => {
     jeton = data.host_token;
     etat = await verifieSalle();
   }
+
+  // La base ignore la notion de manche : elle est portee par la colonne
+  // category. La regie la lit pour savoir ou marquer la coupure.
+  const { data: toutes } = await sb.from("questions").select("category").order("id");
+  manches = (toutes || []).map(q => q.category || "");
 
   $("btn-regie").disabled = false;
   if (!etat) { $("erreur-config").textContent = "Ouverture impossible."; return; }
@@ -264,6 +276,7 @@ async function suivante() {
   totauxPrecedents = {};
   (avant || []).forEach(p => { totauxPrecedents[p.nickname] = p.total_score; });
 
+  numeroCourant = data.numero;
   $("h-numero").textContent = "Question " + data.numero;
   $("h-prompt").textContent = data.prompt;
   $("res-question").textContent = data.prompt;
@@ -288,9 +301,22 @@ function programmeSuite(secondes) {
   btn.textContent = "Question suivante (" + reste + ")";
   minuteurSuite = setInterval(() => {
     reste -= 1;
-    if (reste <= 0) { clearInterval(minuteurSuite); suivante(); }
+    if (reste <= 0) { clearInterval(minuteurSuite); finDeTemps(); }
     else btn.textContent = "Question suivante (" + reste + ")";
   }, 1000);
+}
+
+// Au passage d'une manche a l'autre, un ecran d'annonce s'intercale.
+// Un clic sur le bouton saute l'annonce et enchaine directement.
+function finDeTemps() {
+  const avant = manches[numeroCourant - 1];
+  const apres = manches[numeroCourant];
+  if (apres && avant && apres !== avant) {
+    $("manche-titre").textContent =
+      apres.charAt(0).toUpperCase() + apres.slice(1);
+    montre("manche");
+    setTimeout(suivante, 6000);
+  } else suivante();
 }
 
 $("btn-suivante").addEventListener("click", suivante);
