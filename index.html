@@ -31,7 +31,7 @@
   <h2 style="font-size:2rem" id="attente-titre">Tu es dans la salle</h2>
   <p class="doux" id="attente-detail">L'animateur lance la premiere question.</p>
   <div class="carte" style="text-align:center">
-    <p class="chapeau" style="letter-spacing:.3em">Profondeur totale</p>
+    <p class="chapeau" style="letter-spacing:.3em">Score total</p>
     <div class="chiffre" id="attente-total" style="font-size:3rem;color:var(--or)">0 m</div>
   </div>
 </div>
@@ -61,7 +61,7 @@
     <div class="chiffre" id="v-chrono" style="font-size:4.5rem;color:var(--or);line-height:1">20</div>
     <div class="jauge" style="margin-top:14px" id="v-jauge"><i style="width:100%"></i></div>
   </div>
-  <p class="doux" id="v-detail">Les metres dependent du nombre de joueurs qui ont trouve la meme chose.</p>
+  <p class="doux" id="v-detail">Les points dependent du nombre de joueurs qui ont trouve la meme chose.</p>
 </div>
 
 <div class="ecran" id="ecran-resultat" style="text-align:center">
@@ -72,7 +72,7 @@
     <p class="doux" id="r-detail" style="margin-bottom:0"></p>
   </div>
   <div class="carte">
-    <p class="chapeau" style="letter-spacing:.3em">Profondeur totale</p>
+    <p class="chapeau" style="letter-spacing:.3em">Score total</p>
     <div class="chiffre" id="r-total" style="font-size:2.6rem">0 m</div>
   </div>
 </div>
@@ -89,7 +89,7 @@ function montre(nom) {
   document.querySelectorAll(".ecran").forEach(e => e.removeAttribute("data-actif"));
   $("ecran-" + nom).setAttribute("data-actif", "");
 }
-const metres = (n) => (n || 0).toLocaleString("fr-FR") + " m";
+const points = (n) => (n || 0).toLocaleString("fr-FR") + " pts";
 
 const params = new URLSearchParams(location.search);
 if (params.get("salle")) $("code").value = params.get("salle").toUpperCase();
@@ -146,8 +146,8 @@ async function applique(r) {
     const { data } = await sb.rpc("mon_resultat", { p_code: salle, p_player: moi });
     $("r-reponse").textContent = data.reponse || "Rien de valide";
     $("r-libelle").textContent = data.reponse ? "Ta reponse" : "Cette manche";
-    $("r-points").textContent = metres(data.points);
-    $("r-total").textContent = metres(data.total);
+    $("r-points").textContent = points(data.points);
+    $("r-total").textContent = points(data.total);
     $("r-detail").textContent = data.reponse
       ? (data.trouveurs > 1
           ? data.trouveurs + " joueurs ont trouve la meme chose."
@@ -159,7 +159,7 @@ async function applique(r) {
     $("attente-titre").textContent = "Partie terminee";
     $("attente-detail").textContent = "Regarde l'ecran pour le classement final.";
     const { data: p } = await sb.from("players").select("total_score").eq("id", moi).single();
-    $("attente-total").textContent = metres(p ? p.total_score : 0);
+    $("attente-total").textContent = points(p ? p.total_score : 0);
     montre("attente");
   } else {
     montre("attente");

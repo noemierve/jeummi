@@ -68,6 +68,10 @@ h1, h2, .titre {
 /* Aukera est superbe en titre mais ses chiffres sont decoratifs : a dix
    metres, 63 se lit mal. Les nombres passent donc en Montserrat gras,
    comme sur le Loto. */
+/* Meme raison que sur l'ecran de regie : une question se lit vite, donc
+   Montserrat. Le degrade dore reste. */
+#q-prompt { font-family: var(--texte); font-weight: 800; letter-spacing: -.015em; }
+
 .chiffre { font-variant-numeric: tabular-nums; font-family: var(--texte);
            font-weight: 800; letter-spacing: -.01em; }
 .creme { color: var(--creme); }

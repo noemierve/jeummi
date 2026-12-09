@@ -11,6 +11,10 @@
   body { padding: 3vh 4vw; }
   .ecran { gap: 3vh; }
   .xxl { font-size: clamp(2.6rem, 7.5vw, 6.5rem); }
+  /* La question se lit, elle ne se contemple pas : Montserrat, pas Aukera.
+     Le degrade dore est conserve. */
+  #h-prompt, #res-question { font-family: var(--texte); font-weight: 800;
+                             letter-spacing: -.015em; line-height: 1.08; }
   /* Aukera est tres large : a 14vw, un code de six lettres sortait de
      l'ecran. Dimensionne pour que huit caracteres, le maximum permis,
      tiennent sur une ligne au videoprojecteur. */
@@ -153,7 +157,7 @@ function montre(nom) {
   document.querySelectorAll(".ecran").forEach(e => e.removeAttribute("data-actif"));
   $("ecran-" + nom).setAttribute("data-actif", "");
 }
-const metres = (n) => (n || 0).toLocaleString("fr-FR") + " m";
+const points = (n) => (n || 0).toLocaleString("fr-FR") + " pts";
 
 try {
   const g = JSON.parse(localStorage.getItem("fosse-regie") || "null");
@@ -317,9 +321,8 @@ async function cloture() {
     ? niches.map((n, i) =>
         '<div class="niche" style="animation-delay:' + (i * 0.45) + 's">'
         + '<span class="nom">' + echappe(n.reponse) + "</span>"
-        + '<span class="doux">' + n.trouveurs + (n.trouveurs > 1 ? " joueurs" : " joueur")
-        + " · " + echappe((n.pseudos || []).join(", ")) + "</span>"
-        + '<span class="pts">' + metres(n.points) + "</span></div>").join("")
+        + '<span class="doux">' + echappe((n.pseudos || []).join(", ")) + "</span>"
+        + '<span class="pts">' + points(n.points) + "</span></div>").join("")
     : '<p class="doux">Aucune reponse valide sur cette manche.</p>';
   montre("resultats");
 
@@ -361,8 +364,8 @@ function dessineClassement(cible, top, anime) {
       '<div class="rang">' + (i + 1) + "</div>"
       + '<div class="qui"><div class="pseudo">' + echappe(l.pseudo) + "</div>"
       + '<div class="barre"><i></i></div></div>'
-      + '<div class="score"><span class="valeur">' + metres(l.avant) + "</span>"
-      + '<span class="gain">' + (l.gain > 0 ? "+" + metres(l.gain) : "") + "</span></div>";
+      + '<div class="score"><span class="valeur">' + points(l.avant) + "</span>"
+      + '<span class="gain">' + (l.gain > 0 ? "+" + points(l.gain) : "") + "</span></div>";
     el.querySelector("i").style.width = (l.avant / maxi * 100) + "%";
     cible.appendChild(el);
     noeuds.set(l.pseudo, el);
@@ -407,12 +410,12 @@ function dessineClassement(cible, top, anime) {
 }
 
 function compte(el, de, a, duree) {
-  if (de === a) { el.textContent = metres(a); return; }
+  if (de === a) { el.textContent = points(a); return; }
   const depart = performance.now();
   const pas = (t) => {
     const p = Math.min(1, (t - depart) / duree);
     const adouci = 1 - Math.pow(1 - p, 3);
-    el.textContent = metres(Math.round(de + (a - de) * adouci));
+    el.textContent = points(Math.round(de + (a - de) * adouci));
     if (p < 1) requestAnimationFrame(pas);
   };
   requestAnimationFrame(pas);
