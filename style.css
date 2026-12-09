@@ -1,0 +1,60 @@
+/* Monde visuel unique : une salle plongee dans le noir, un ecran bleu.
+   Pas de theme clair : la page est faite pour un amphi lumieres eteintes. */
+:root {
+  color-scheme: dark;
+  --abysse:   #04111f;
+  --eau:      #0a2135;
+  --eau-clair:#13395a;
+  --ecume:    #e8f4fb;
+  --brume:    #8fb3c9;
+  --sonar:    #2fd6c3;
+  --alerte:   #ffb24a;
+  --perle:    #ff7ab8;
+  --display: "Archivo", "Arial Black", sans-serif;
+  --texte: "IBM Plex Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--eau) 0%, var(--abysse) 70%);
+  color: var(--ecume);
+  font-family: var(--texte);
+  display: flex; flex-direction: column;
+  padding: max(16px, env(safe-area-inset-left));
+}
+h1, h2, .chiffre { font-family: var(--display); text-wrap: balance; margin: 0; }
+.chiffre { font-variant-numeric: tabular-nums; }
+.ecran { display: none; flex: 1; flex-direction: column; gap: 18px; justify-content: center; }
+.ecran[data-actif] { display: flex; }
+.carte {
+  background: color-mix(in oklab, var(--eau) 80%, black);
+  border: 1px solid var(--eau-clair);
+  border-radius: 14px; padding: 18px;
+}
+label { display: block; font-size: .85rem; color: var(--brume); margin-bottom: 6px; }
+input {
+  width: 100%; padding: 14px; font-size: 1.1rem; font-family: var(--texte);
+  background: var(--abysse); color: var(--ecume);
+  border: 1px solid var(--eau-clair); border-radius: 10px;
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--sonar); outline-offset: 2px; }
+button {
+  width: 100%; padding: 14px; font-size: 1rem; font-weight: 600;
+  font-family: var(--texte); cursor: pointer;
+  background: var(--sonar); color: var(--abysse);
+  border: 0; border-radius: 10px;
+}
+button.secondaire { background: transparent; color: var(--brume); border: 1px solid var(--eau-clair); }
+button[disabled] { opacity: .45; cursor: not-allowed; }
+.erreur { color: var(--alerte); font-size: .9rem; min-height: 1.2em; }
+.brume { color: var(--brume); }
+.jauge { height: 8px; background: var(--eau-clair); border-radius: 99px; overflow: hidden; }
+.jauge > i { display: block; height: 100%; background: var(--sonar); transition: width .25s linear; }
+.jauge.urgent > i { background: var(--alerte); }
+.essais { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.essais li {
+  font-size: .9rem; padding: 5px 10px; border-radius: 99px;
+  background: var(--eau); color: var(--brume); text-decoration: line-through;
+}
+.essais li.ok { background: var(--sonar); color: var(--abysse); text-decoration: none; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .jauge > i { transition: none; } }

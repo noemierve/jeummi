@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Fosse — regie</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Vue projetee : tout est lu depuis le fond de l'amphi. */
+  body { padding: 3vh 4vw; }
+  .ecran { gap: 3vh; }
+  .titre-xxl { font-size: clamp(2.5rem, 7vw, 6rem); line-height: 1.02; }
+  .compteurs { display: flex; gap: 2vw; flex-wrap: wrap; }
+  .compteurs > div { flex: 1 1 180px; text-align: center; }
+  .compteurs .chiffre { font-size: clamp(2rem, 5vw, 4rem); }
+  .code-salle { font-size: clamp(3rem, 12vw, 9rem); letter-spacing: .06em; color: var(--sonar); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: .5vh .6vw; border-bottom: 1px solid var(--eau-clair); font-size: clamp(1rem, 2vw, 1.6rem); }
+  td:last-child { text-align: right; font-family: var(--display); color: var(--sonar); }
+  .niche { display: flex; justify-content: space-between; align-items: baseline; gap: 1vw; }
+  .niche + .niche { margin-top: 1.2vh; }
+  .niche b { font-family: var(--display); font-size: clamp(1.1rem, 2.4vw, 2rem); }
+  .pilotage { display: flex; gap: 1vw; }
+  .pilotage button { flex: 1; }
+  .perle { color: var(--perle); }
+</style>
+</head>
+<body>
+
+<div class="ecran" id="ecran-config" data-actif>
+  <h1 class="titre-xxl">La Fosse</h1>
+  <div class="carte">
+    <label for="code">Code de la salle</label>
+    <input id="code" autocapitalize="characters" maxlength="8" placeholder="ABYSS">
+    <label for="token" style="margin-top:14px">Jeton d'animateur (renvoye par creer_salle)</label>
+    <input id="token" autocomplete="off" placeholder="uuid">
+  </div>
+  <button id="btn-regie">Ouvrir la regie</button>
+  <p class="erreur" id="erreur-config"></p>
+</div>
+
+<div class="ecran" id="ecran-lobby">
+  <p class="brume">Rejoignez la partie, code de salle</p>
+  <div class="chiffre code-salle" id="lobby-code">—</div>
+  <p class="brume" id="lobby-url"></p>
+  <div class="carte compteurs">
+    <div><div class="brume">PLONGEURS</div><div class="chiffre" id="lobby-joueurs">0</div></div>
+  </div>
+  <div class="pilotage">
+    <button id="btn-suivante">Lancer la premiere question</button>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-question">
+  <div>
+    <div class="brume chiffre" id="h-numero">QUESTION 1</div>
+    <h1 class="titre-xxl" id="h-prompt">...</h1>
+  </div>
+  <div class="jauge" id="h-jauge"><i style="width:100%"></i></div>
+  <div class="carte compteurs">
+    <div><div class="brume">SECONDES</div><div class="chiffre" id="h-chrono">20</div></div>
+    <div><div class="brume">ONT TROUVE</div><div class="chiffre" id="h-valides">0</div></div>
+    <div><div class="brume">CHERCHENT ENCORE</div><div class="chiffre" id="h-cherchent">0</div></div>
+  </div>
+  <div class="pilotage">
+    <button id="btn-cloturer" class="secondaire">Cloturer la manche</button>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-resultats">
+  <h1 class="titre-xxl" style="font-size:clamp(2rem,5vw,3.5rem)">Les trouvailles de la salle</h1>
+  <div class="carte" id="res-niches"></div>
+  <div class="carte">
+    <div class="brume">CLASSEMENT</div>
+    <table id="res-top"></table>
+  </div>
+  <div class="pilotage">
+    <button id="btn-suivante-2">Question suivante</button>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-fin">
+  <h1 class="titre-xxl">Fond atteint</h1>
+  <div class="carte">
+    <table id="fin-top"></table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+let salle = null, jeton = null, finChrono = 0, minuteur = null, sondage = null;
+
+function montre(nom) {
+  document.querySelectorAll(".ecran").forEach(e => e.removeAttribute("data-actif"));
+  $("ecran-" + nom).setAttribute("data-actif", "");
+}
+const metres = (n) => (n || 0).toLocaleString("fr-FR") + " m";
+
+try {
+  const g = JSON.parse(localStorage.getItem("fosse-regie") || "null");
+  if (g) { $("code").value = g.salle; $("token").value = g.jeton; }
+} catch (e) {}
+
+$("btn-regie").addEventListener("click", async () => {
+  salle = $("code").value.trim().toUpperCase();
+  jeton = $("token").value.trim();
+  const { data, error } = await sb.rpc("stats_salle", { p_code: salle, p_host_token: jeton });
+  if (error || !data || !data.ok) {
+    $("erreur-config").textContent = "Code ou jeton refuse.";
+    return;
+  }
+  try { localStorage.setItem("fosse-regie", JSON.stringify({ salle, jeton })); } catch (e) {}
+  $("lobby-code").textContent = salle;
+  $("lobby-url").textContent = location.href.replace(/host\.html.*$/, "") + "index.html?salle=" + salle;
+  $("lobby-joueurs").textContent = data.joueurs;
+  montre("lobby");
+  // Le lobby se remplit en direct : un abonnement sur players suffit.
+  sb.channel("lobby-" + salle)
+    .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "players", filter: "room_code=eq." + salle },
+        () => { $("lobby-joueurs").textContent = +$("lobby-joueurs").textContent + 1; })
+    .subscribe();
+});
+
+async function suivante() {
+  const { data, error } = await sb.rpc("salle_suivante", { p_code: salle, p_host_token: jeton });
+  if (error || !data.ok) { alert("Impossible de passer a la question suivante."); return; }
+  if (data.etat === "finished") {
+    clearInterval(minuteur); clearInterval(sondage);
+    const { data: top } = await sb.from("players").select("nickname,total_score")
+      .eq("room_code", salle).order("total_score", { ascending: false }).limit(10);
+    remplitTable($("fin-top"), top || []);
+    montre("fin");
+    return;
+  }
+  $("h-numero").textContent = "QUESTION " + data.numero;
+  $("h-prompt").textContent = data.prompt;
+  const { data: r } = await sb.from("rooms").select("question_started_at,duree_s")
+    .eq("code", salle).single();
+  finChrono = new Date(r.question_started_at).getTime() + r.duree_s * 1000;
+  montre("question");
+  lanceChrono(r.duree_s);
+  lanceSondage();
+}
+
+$("btn-suivante").addEventListener("click", suivante);
+$("btn-suivante-2").addEventListener("click", suivante);
+
+$("btn-cloturer").addEventListener("click", async () => {
+  clearInterval(minuteur); clearInterval(sondage);
+  const { data, error } = await sb.rpc("cloturer_manche", { p_code: salle, p_host_token: jeton });
+  if (error || !data.ok) { alert("Cloture impossible."); return; }
+  $("res-niches").innerHTML = (data.niches || []).map(n =>
+    '<div class="niche"><b>' + n.reponse + '</b>'
+    + '<span class="brume">' + n.trouveurs
+    + (n.trouveurs > 1 ? " joueurs" : " joueur") + "</span>"
+    + '<b class="perle">' + metres(n.points) + "</b></div>").join("")
+    || '<p class="brume">Aucune reponse valide sur cette manche.</p>';
+  remplitTable($("res-top"), data.top || []);
+  montre("resultats");
+});
+
+function remplitTable(table, lignes) {
+  table.innerHTML = lignes.map((l, i) =>
+    "<tr><td>" + (i + 1) + "</td><td>" + l.nickname + "</td><td>"
+    + metres(l.total_score) + "</td></tr>").join("");
+}
+
+function lanceChrono(duree) {
+  clearInterval(minuteur);
+  minuteur = setInterval(() => {
+    const reste = Math.max(0, finChrono - Date.now());
+    $("h-chrono").textContent = (reste / 1000).toFixed(1);
+    $("h-jauge").firstElementChild.style.width = (reste / (duree * 1000) * 100) + "%";
+    $("h-jauge").classList.toggle("urgent", reste <= 3000);
+    if (reste <= 0) clearInterval(minuteur);
+  }, 100);
+}
+
+// Sondage plutot qu'abonnement sur submissions : aucune lecture des reponses
+// des joueurs n'est ouverte a la cle anon.
+function lanceSondage() {
+  clearInterval(sondage);
+  sondage = setInterval(async () => {
+    const { data } = await sb.rpc("stats_salle", { p_code: salle, p_host_token: jeton });
+    if (data && data.ok) {
+      $("h-valides").textContent = data.valides;
+      $("h-cherchent").textContent = data.en_recherche;
+    }
+  }, 1000);
+}
+</script>
+</body>
+</html>

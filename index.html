@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Fosse</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="ecran" id="ecran-entree" data-actif>
+  <div>
+    <h1 style="font-size:2.4rem">La Fosse</h1>
+    <p class="brume">Plus ta reponse est rare, plus tu descends.</p>
+  </div>
+  <div class="carte">
+    <label for="code">Code de la salle</label>
+    <input id="code" autocapitalize="characters" autocomplete="off" maxlength="8" placeholder="ABYSS">
+    <label for="pseudo" style="margin-top:14px">Ton pseudo</label>
+    <input id="pseudo" autocomplete="off" maxlength="20" placeholder="Visible par toute la salle">
+  </div>
+  <button id="btn-rejoindre">Plonger</button>
+  <p class="erreur" id="erreur-entree"></p>
+</div>
+
+<div class="ecran" id="ecran-attente">
+  <h2 style="font-size:1.6rem" id="attente-titre">Tu es dans la salle</h2>
+  <p class="brume" id="attente-detail">L'animateur lance la premiere question.</p>
+  <div class="carte chiffre" style="text-align:center">
+    <div class="brume" style="font-size:.8rem">PROFONDEUR TOTALE</div>
+    <div style="font-size:2.6rem" id="attente-total">0 m</div>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-question">
+  <div>
+    <div class="brume chiffre" style="font-size:.8rem" id="q-numero">QUESTION 1</div>
+    <h2 style="font-size:1.8rem" id="q-prompt">...</h2>
+  </div>
+  <div class="jauge" id="q-jauge"><i style="width:100%"></i></div>
+  <div class="carte">
+    <label for="q-saisie">Ta reponse. Retape autant que tu veux.</label>
+    <input id="q-saisie" autocomplete="off" autocorrect="off" spellcheck="false"
+           enterkeyhint="send" placeholder="Tape et valide">
+    <p class="erreur" id="q-etat"></p>
+    <ul class="essais" id="q-essais"></ul>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-resultat">
+  <div class="carte" style="text-align:center">
+    <div class="brume" style="font-size:.8rem" id="r-libelle">TA REPONSE</div>
+    <div class="chiffre" style="font-size:1.8rem" id="r-reponse">—</div>
+    <div class="chiffre" style="font-size:3rem;color:var(--sonar)" id="r-points">0 m</div>
+    <p class="brume" id="r-detail"></p>
+  </div>
+  <div class="carte chiffre" style="text-align:center">
+    <div class="brume" style="font-size:.8rem">PROFONDEUR TOTALE</div>
+    <div style="font-size:2.2rem" id="r-total">0 m</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+let salle = null, moi = null, finChrono = 0, minuteur = null, questionCourante = null;
+
+function montre(nom) {
+  document.querySelectorAll(".ecran").forEach(e => e.removeAttribute("data-actif"));
+  $("ecran-" + nom).setAttribute("data-actif", "");
+}
+const metres = (n) => (n || 0).toLocaleString("fr-FR") + " m";
+
+// Le code peut venir du QR projete : index.html?salle=ABYSS
+const params = new URLSearchParams(location.search);
+if (params.get("salle")) $("code").value = params.get("salle").toUpperCase();
+try {
+  const garde = JSON.parse(localStorage.getItem("fosse") || "null");
+  if (garde) { $("code").value = garde.salle; $("pseudo").value = garde.pseudo; }
+} catch (e) {}
+
+$("btn-rejoindre").addEventListener("click", async () => {
+  const code = $("code").value.trim().toUpperCase();
+  const pseudo = $("pseudo").value.trim();
+  if (!code || !pseudo) { $("erreur-entree").textContent = "Code et pseudo obligatoires."; return; }
+  $("btn-rejoindre").disabled = true;
+  const { data, error } = await sb.rpc("rejoindre", { p_code: code, p_nickname: pseudo });
+  $("btn-rejoindre").disabled = false;
+  if (error) { $("erreur-entree").textContent = "Connexion impossible. Reessaie."; return; }
+  if (!data.ok) { $("erreur-entree").textContent = data.erreur; return; }
+  salle = code; moi = data.player_id;
+  try { localStorage.setItem("fosse", JSON.stringify({ salle, pseudo })); } catch (e) {}
+  montre("attente");
+  abonne();
+  const { data: r } = await sb.from("rooms").select("*").eq("code", salle).single();
+  if (r) applique(r);
+});
+
+// Un seul abonnement, sur la ligne de la salle : c'est lui qui fait basculer
+// les cent telephones d'un ecran a l'autre.
+function abonne() {
+  sb.channel("salle-" + salle)
+    .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: "code=eq." + salle },
+        (msg) => applique(msg.new))
+    .subscribe();
+}
+
+async function applique(r) {
+  if (r.status === "active") {
+    if (questionCourante !== r.current_question_id) {
+      questionCourante = r.current_question_id;
+      $("q-essais").innerHTML = "";
+      $("q-etat").textContent = "";
+      $("q-saisie").value = "";
+      $("q-saisie").disabled = false;
+      const { data: q } = await sb.from("questions").select("prompt").eq("id", r.current_question_id).single();
+      $("q-prompt").textContent = q ? q.prompt : "";
+      $("q-numero").textContent = "QUESTION " + r.question_number;
+    }
+    finChrono = new Date(r.question_started_at).getTime() + r.duree_s * 1000;
+    montre("question");
+    $("q-saisie").focus();
+    lanceChrono();
+  } else if (r.status === "results") {
+    clearInterval(minuteur);
+    const { data } = await sb.rpc("mon_resultat", { p_code: salle, p_player: moi });
+    $("r-reponse").textContent = data.reponse || "Rien de valide";
+    $("r-libelle").textContent = data.reponse ? "TA REPONSE" : "CETTE MANCHE";
+    $("r-points").textContent = metres(data.points);
+    $("r-total").textContent = metres(data.total);
+    $("r-detail").textContent = data.reponse
+      ? data.trouveurs + (data.trouveurs > 1 ? " joueurs ont trouve la meme chose." : " seul joueur : toi.")
+      : (data.essais > 0 ? data.essais + " essais, aucun reconnu." : "Pas de reponse.");
+    montre("resultat");
+  } else if (r.status === "finished") {
+    clearInterval(minuteur);
+    $("attente-titre").textContent = "Partie terminee";
+    $("attente-detail").textContent = "Regarde l'ecran pour le classement final.";
+    const { data: p } = await sb.from("players").select("total_score").eq("id", moi).single();
+    $("attente-total").textContent = metres(p ? p.total_score : 0);
+    montre("attente");
+  } else {
+    montre("attente");
+  }
+}
+
+function lanceChrono() {
+  clearInterval(minuteur);
+  const total = finChrono - Date.now();
+  minuteur = setInterval(() => {
+    const reste = finChrono - Date.now();
+    const part = Math.max(0, Math.min(1, reste / total));
+    $("q-jauge").firstElementChild.style.width = (part * 100) + "%";
+    $("q-jauge").classList.toggle("urgent", reste <= 3000);
+    if (reste <= 0) {
+      clearInterval(minuteur);
+      $("q-saisie").disabled = true;
+      if (!$("q-essais").querySelector(".ok")) $("q-etat").textContent = "Temps ecoule.";
+    }
+  }, 150);
+}
+
+$("q-saisie").addEventListener("keydown", async (ev) => {
+  if (ev.key !== "Enter") return;
+  const mot = $("q-saisie").value.trim();
+  if (!mot) return;
+  $("q-saisie").value = "";
+  const { data, error } = await sb.rpc("repondre", { p_code: salle, p_player: moi, p_raw: mot });
+  if (error) { $("q-etat").textContent = "Reseau lent, retape."; return; }
+  const li = document.createElement("li");
+  li.textContent = mot;
+  if (data.etat === "valide" || data.etat === "deja_valide") {
+    li.className = "ok";
+    li.textContent = data.reponse || mot;
+    $("q-etat").textContent = "Valide. Les metres tombent a la fin de la manche.";
+    $("q-saisie").disabled = true;
+  } else if (data.etat === "temps_ecoule") {
+    $("q-etat").textContent = "Trop tard.";
+  } else if (data.etat === "essais_epuises") {
+    $("q-etat").textContent = "Plus d'essais.";
+    $("q-saisie").disabled = true;
+  } else {
+    $("q-etat").textContent = "Pas reconnu. Retape.";
+  }
+  $("q-essais").prepend(li);
+});
+</script>
+</body>
+</html>
