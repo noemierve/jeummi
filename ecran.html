@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écran · La Fosse</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding: 4vh 5vw; }
+  .ecran { gap: 3vh; }
+  .xxl { font-size: clamp(2.6rem, 7.5vw, 6.5rem); }
+  #e-prompt, #r-question { font-family: var(--texte); font-weight: 800;
+                           letter-spacing: -.015em; line-height: 1.08; }
+  .code-salle { font-size: clamp(3rem, 12vw, 10rem); letter-spacing: .02em;
+                line-height: 1.05; overflow-wrap: anywhere; }
+  .compteurs { display: flex; gap: 2vw; flex-wrap: wrap; }
+  .compteurs > div { flex: 1 1 180px; text-align: center; }
+  .compteurs .chiffre { font-size: clamp(2.2rem, 5.5vw, 4.5rem); color: var(--or); }
+  .niche { display: flex; justify-content: space-between; align-items: baseline;
+           gap: 1.5vw; padding: 1.1vh 0;
+           border-bottom: 1px solid rgba(227,183,82,.16);
+           opacity: 0; transform: translateY(14px);
+           animation: surgit .5s ease-out forwards; }
+  .niche:last-child { border-bottom: 0; }
+  .niche .nom { font-family: var(--titre); font-size: clamp(1.4rem,3.2vw,2.6rem);
+                color: var(--creme); }
+  .niche .doux { color: rgba(245,233,208,.8); font-size: clamp(.85rem,1.6vw,1.2rem); }
+  .niche .pts { font-family: var(--texte); font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                font-size: clamp(1.4rem,3.2vw,2.6rem); color: var(--or); }
+  @keyframes surgit { to { opacity: 1; transform: none; } }
+  #classement { position: relative; display: flex; flex-direction: column; gap: 4px; }
+  .ligne { display: grid; grid-template-columns: 2.5em 1fr auto; align-items: center;
+           gap: 1.5vw; padding: .9vh .6vw; position: relative; z-index: 1;
+           border-radius: 10px;
+           background: linear-gradient(180deg, #3d0b1a, #240610); will-change: transform; }
+  .ligne .rang { font-family: var(--texte); font-weight: 800;
+                 font-size: clamp(1rem,2.2vw,1.8rem);
+                 color: rgba(245,233,208,.45); text-align: right; }
+  .ligne .pseudo { font-weight: 700; font-size: clamp(1rem,2.2vw,1.7rem);
+                   color: var(--creme); white-space: nowrap; overflow: hidden;
+                   text-overflow: ellipsis; }
+  .ligne .barre { height: 7px; margin-top: 6px; border-radius: 99px;
+                  background: rgba(227,183,82,.14); overflow: hidden; }
+  .ligne .barre > i { display: block; height: 100%; width: 0; border-radius: 99px;
+                      background: linear-gradient(90deg,#b8862b,var(--or2));
+                      transition: width .9s cubic-bezier(.22,1,.36,1); }
+  .ligne .score { font-family: var(--texte); font-weight: 800;
+                  font-variant-numeric: tabular-nums;
+                  font-size: clamp(1.1rem,2.6vw,2rem); color: var(--or);
+                  text-align: right; }
+  .ligne .gain { display: block; font-weight: 800;
+                 font-size: clamp(.7rem,1.3vw,1rem); color: var(--creme); opacity: 0; }
+  .ligne.monte .rang { color: var(--or2); }
+  .ligne.bouge { transition: transform .9s cubic-bezier(.22,1,.36,1); z-index: 3;
+                 box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .ligne .gain.visible { animation: gainApparait 2.2s ease-out forwards; }
+  @keyframes gainApparait { 0%{opacity:0;transform:translateY(6px)}
+    18%{opacity:1;transform:none} 75%{opacity:1} 100%{opacity:.35} }
+</style>
+</head>
+<body>
+
+<div class="ecran" id="ecran-attente" data-actif style="text-align:center;justify-content:center">
+  <p class="chapeau">BDE MMI Mafia</p>
+  <h1 class="xxl">La Fosse</h1>
+  <p class="doux" id="a-detail">Ouvre la régie et la partie s'affichera ici.</p>
+</div>
+
+<div class="ecran" id="ecran-lobby" style="text-align:center">
+  <p class="chapeau">Rejoignez la partie</p>
+  <div class="code-salle titre" id="l-code">—</div>
+  <p class="doux" id="l-url"></p>
+  <div class="carte compteurs">
+    <div><p class="chapeau">Plongeurs</p><div class="chiffre" id="l-joueurs">0</div></div>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-question">
+  <div>
+    <p class="chapeau" id="e-numero">Question 1</p>
+    <h1 class="xxl" id="e-prompt">…</h1>
+  </div>
+  <div class="jauge" id="e-jauge"><i style="width:100%"></i></div>
+  <div class="carte compteurs">
+    <div><p class="chapeau">Secondes</p><div class="chiffre" id="e-chrono">20</div></div>
+    <div><p class="chapeau">Ont trouvé</p><div class="chiffre" id="e-valides">0</div></div>
+    <div><p class="chapeau">Cherchent encore</p><div class="chiffre" id="e-cherchent">0</div></div>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-resultats">
+  <div>
+    <p class="chapeau">Les trouvailles de la salle</p>
+    <h2 style="font-size:clamp(1.6rem,4vw,2.8rem)" id="r-question">—</h2>
+  </div>
+  <div class="carte" id="r-niches"></div>
+  <div class="carte">
+    <p class="chapeau">Classement</p>
+    <div id="classement"></div>
+  </div>
+</div>
+
+<div class="ecran" id="ecran-manche" style="text-align:center;justify-content:center">
+  <p class="chapeau">La fosse se creuse</p>
+  <h1 class="xxl" id="m-titre">Manche 2</h1>
+  <p class="doux">Les questions se corsent.</p>
+</div>
+
+<div class="ecran" id="ecran-fin">
+  <p class="chapeau">Fond atteint</p>
+  <h1 class="xxl">Classement final</h1>
+  <div class="carte"><div id="classement-final"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+const points = (n) => (n || 0).toLocaleString("fr-FR") + " pts";
+let minuteur = null, totauxPrecedents = {};
+
+function montre(nom) {
+  document.querySelectorAll(".ecran").forEach(e => e.removeAttribute("data-actif"));
+  $("ecran-" + nom).setAttribute("data-actif", "");
+}
+function echappe(t) {
+  const d = document.createElement("div"); d.textContent = t == null ? "" : t;
+  return d.innerHTML;
+}
+
+// La salle vient de l'adresse : ecran.html?salle=AMPHI
+const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase();
+if (!salle) {
+  $("a-detail").textContent = "Ajoute ?salle=TONCODE à l'adresse de cette page.";
+} else {
+  $("a-detail").textContent = "En attente de la régie — salle " + salle + ".";
+  const canal = sb.channel("ecran-" + salle);
+  canal.on("broadcast", { event: "etat" }, (m) => applique(m.payload))
+       .subscribe((etat) => {
+         // La régie peut avoir démarré avant cette page : on se signale
+         // pour qu'elle renvoie l'état courant.
+         if (etat === "SUBSCRIBED") canal.send({ type: "broadcast", event: "bonjour", payload: {} });
+       });
+}
+
+function applique(p) {
+  if (!p || !p.vue) return;
+  if (p.vue === "lobby") {
+    $("l-code").textContent = p.code;
+    $("l-code").style.fontFamily = /[0-9]/.test(p.code) ? "var(--texte)" : "var(--titre)";
+    $("l-code").style.fontWeight = /[0-9]/.test(p.code) ? "800" : "400";
+    $("l-url").textContent = p.url || "";
+    $("l-joueurs").textContent = p.joueurs;
+    montre("lobby");
+  } else if (p.vue === "question") {
+    $("e-numero").textContent = "Question " + p.numero;
+    $("e-prompt").textContent = p.prompt;
+    $("e-valides").textContent = "0";
+    $("e-cherchent").textContent = "0";
+    montre("question");
+    lanceChrono(p.fin, p.duree);
+  } else if (p.vue === "compteurs") {
+    $("e-valides").textContent = p.valides;
+    $("e-cherchent").textContent = p.cherchent;
+  } else if (p.vue === "resultats") {
+    clearInterval(minuteur);
+    totauxPrecedents = p.precedents || {};
+    $("r-question").textContent = p.prompt || "";
+    const n = p.niches || [];
+    $("r-niches").innerHTML = n.length
+      ? n.map((x, i) => '<div class="niche" style="animation-delay:' + (i * 0.45) + 's">'
+          + '<span class="nom">' + echappe(x.reponse) + "</span>"
+          + '<span class="doux">' + echappe((x.pseudos || []).join(", ")) + "</span>"
+          + '<span class="pts">' + points(x.points) + "</span></div>").join("")
+      : '<p class="doux">Aucune réponse valide sur cette manche.</p>';
+    montre("resultats");
+    setTimeout(() => dessineClassement($("classement"), p.top || [], true),
+               Math.min(n.length * 450 + 700, 2600));
+  } else if (p.vue === "manche") {
+    clearInterval(minuteur);
+    $("m-titre").innerHTML = echappe(p.titre).replace(/(\d+)/,
+      '<span class="chiffre">$1</span>');
+    montre("manche");
+  } else if (p.vue === "fin") {
+    clearInterval(minuteur);
+    totauxPrecedents = {};
+    dessineClassement($("classement-final"), p.top || [], false);
+    montre("fin");
+  }
+}
+
+function lanceChrono(fin, duree) {
+  clearInterval(minuteur);
+  const tic = () => {
+    const reste = Math.max(0, fin - Date.now());
+    $("e-chrono").textContent = (reste / 1000).toFixed(1);
+    $("e-jauge").firstElementChild.style.width = (reste / duree * 100) + "%";
+    $("e-jauge").classList.toggle("urgent", reste <= 3000);
+    if (reste <= 0) { clearInterval(minuteur); $("e-chrono").textContent = "0.0"; }
+  };
+  tic();
+  minuteur = setInterval(tic, 100);
+}
+
+function dessineClassement(cible, top, anime) {
+  const lignes = top.map(l => {
+    const avant = totauxPrecedents[l.nickname];
+    return { pseudo: l.nickname, apres: l.total_score,
+             avant: anime && avant !== undefined ? avant : l.total_score,
+             gain: anime && avant !== undefined ? l.total_score - avant : 0 };
+  });
+  const maxi = Math.max(1, ...lignes.map(l => l.apres));
+  const ordreAvant = [...lignes].sort((a, b) => b.avant - a.avant ||
+                                                a.pseudo.localeCompare(b.pseudo));
+  cible.innerHTML = "";
+  const noeuds = new Map();
+  ordreAvant.forEach((l, i) => {
+    const el = document.createElement("div");
+    el.className = "ligne";
+    el.innerHTML = '<div class="rang">' + (i + 1) + "</div>"
+      + '<div class="qui"><div class="pseudo">' + echappe(l.pseudo) + "</div>"
+      + '<div class="barre"><i></i></div></div>'
+      + '<div class="score"><span class="valeur">' + points(l.avant) + "</span>"
+      + '<span class="gain">' + (l.gain > 0 ? "+" + points(l.gain) : "") + "</span></div>";
+    el.querySelector("i").style.width = (l.avant / maxi * 100) + "%";
+    cible.appendChild(el);
+    noeuds.set(l.pseudo, el);
+  });
+  if (!anime) {
+    lignes.forEach(l => {
+      noeuds.get(l.pseudo).querySelector("i").style.width = (l.apres / maxi * 100) + "%";
+    });
+    return;
+  }
+  const premieres = new Map();
+  noeuds.forEach((el, p) => premieres.set(p, el.getBoundingClientRect().top));
+  lignes.forEach((l, i) => {
+    const el = noeuds.get(l.pseudo);
+    el.querySelector(".rang").textContent = i + 1;
+    if (i < ordreAvant.findIndex(x => x.pseudo === l.pseudo)) el.classList.add("monte");
+    cible.appendChild(el);
+  });
+  noeuds.forEach((el, p) => {
+    const ecart = premieres.get(p) - el.getBoundingClientRect().top;
+    if (ecart) {
+      el.style.transform = "translateY(" + ecart + "px)";
+      el.getBoundingClientRect();
+      el.classList.add("bouge");
+      el.style.transform = "";
+    }
+  });
+  lignes.forEach(l => {
+    const el = noeuds.get(l.pseudo);
+    el.querySelector("i").style.width = (l.apres / maxi * 100) + "%";
+    if (l.gain > 0) el.querySelector(".gain").classList.add("visible");
+    compte(el.querySelector(".valeur"), l.avant, l.apres, 900);
+  });
+}
+
+function compte(el, de, a, duree) {
+  if (de === a) { el.textContent = points(a); return; }
+  const depart = performance.now();
+  const pas = (t) => {
+    const p = Math.min(1, (t - depart) / duree);
+    el.textContent = points(Math.round(de + (a - de) * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+</script>
+</body>
+</html>

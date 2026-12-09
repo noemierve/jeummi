@@ -158,6 +158,22 @@ const $ = (id) => document.getElementById(id);
 let salle = null, jeton = null, finChrono = 0, dureeChrono = 20000;
 let minuteur = null, sondage = null, clotureLancee = false, minuteurSuite = null;
 let manches = [], numeroCourant = 0;   // categorie de chaque question, dans l'ordre
+let canalEcran = null, dernierEtat = null, promptCourant = "";
+
+// La page ecran ne peut pas calculer les resultats elle-meme : seule la
+// cloture les produit, et elle exige le jeton. La regie les lui diffuse
+// donc par Realtime. Aucune donnee ne transite par la base pour ca.
+function versEcran(vue, donnees) {
+  dernierEtat = Object.assign({ vue: vue }, donnees);
+  if (canalEcran) canalEcran.send({ type: "broadcast", event: "etat", payload: dernierEtat });
+}
+function ouvreCanalEcran() {
+  canalEcran = sb.channel("ecran-" + salle);
+  // Une page ecran ouverte en retard se signale : on lui renvoie l'etat.
+  canalEcran.on("broadcast", { event: "bonjour" }, () => {
+    if (dernierEtat) canalEcran.send({ type: "broadcast", event: "etat", payload: dernierEtat });
+  }).subscribe();
+}
 let totauxPrecedents = {};   // pseudo -> score avant la manche
 
 function montre(nom) {
@@ -248,11 +264,18 @@ $("btn-regie").addEventListener("click", async () => {
   // moment de la creation, ou on l'a sous la main.
   $("lobby-info").textContent = creees ? creees + " questions chargées." : "";
   montre("lobby");
+  ouvreCanalEcran();
+  setTimeout(() => versEcran("lobby", { code: salle,
+    url: $("lobby-url").textContent, joueurs: etat.joueurs }), 400);
   sb.channel("lobby-" + salle)
     .on("postgres_changes",
         { event: "INSERT", schema: "public", table: "players",
           filter: "room_code=eq." + salle },
-        () => { $("lobby-joueurs").textContent = +$("lobby-joueurs").textContent + 1; })
+        () => {
+          $("lobby-joueurs").textContent = +$("lobby-joueurs").textContent + 1;
+          versEcran("lobby", { code: salle, url: $("lobby-url").textContent,
+                               joueurs: +$("lobby-joueurs").textContent });
+        })
     .subscribe();
 });
 
@@ -267,6 +290,8 @@ async function suivante() {
       .eq("room_code", salle).order("total_score", { ascending: false }).limit(12);
     dessineClassement($("classement-final"), (top || []).map(l => ({
       nickname: l.nickname, total_score: l.total_score })), false);
+    versEcran("fin", { top: (top || []).map(l => ({
+      nickname: l.nickname, total_score: l.total_score })) });
     montre("fin");
     return;
   }
@@ -277,6 +302,7 @@ async function suivante() {
   (avant || []).forEach(p => { totauxPrecedents[p.nickname] = p.total_score; });
 
   numeroCourant = data.numero;
+  promptCourant = data.prompt;
   $("h-numero").textContent = "Question " + data.numero;
   $("h-prompt").textContent = data.prompt;
   $("res-question").textContent = data.prompt;
@@ -288,6 +314,8 @@ async function suivante() {
   finChrono = new Date(r.question_started_at).getTime() + dureeChrono;
   clotureLancee = false;
   montre("question");
+  versEcran("question", { numero: data.numero, prompt: data.prompt,
+                          fin: finChrono, duree: dureeChrono });
   lanceChrono();
   lanceSondage();
 }
@@ -317,6 +345,7 @@ function finDeTemps() {
     $("manche-titre").innerHTML = echappe(titre).replace(
       /(\d+)/, '<span class="chiffre">$1</span>');
     montre("manche");
+    versEcran("manche", { titre: titre });
     setTimeout(suivante, 6000);
   } else suivante();
 }
@@ -349,6 +378,7 @@ function lanceSondage() {
     if (data && data.ok) {
       $("h-valides").textContent = data.valides;
       $("h-cherchent").textContent = data.en_recherche;
+      versEcran("compteurs", { valides: data.valides, cherchent: data.en_recherche });
     }
   }, 1000);
 }
@@ -369,6 +399,8 @@ async function cloture() {
         + '<span class="pts">' + points(n.points) + "</span></div>").join("")
     : '<p class="doux">Aucune réponse valide sur cette manche.</p>';
   montre("resultats");
+  versEcran("resultats", { prompt: promptCourant, niches: niches,
+                           top: data.top || [], precedents: totauxPrecedents });
 
   // Le classement entre apres les trouvailles, pour qu'on les lise d'abord.
   const attente = Math.min(niches.length * 450 + 700, 2600);
