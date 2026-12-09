@@ -150,7 +150,7 @@
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
 let salle = null, jeton = null, finChrono = 0, dureeChrono = 20000;
-let minuteur = null, sondage = null, clotureLancee = false;
+let minuteur = null, sondage = null, clotureLancee = false, minuteurSuite = null;
 let totauxPrecedents = {};   // pseudo -> score avant la manche
 
 function montre(nom) {
@@ -245,6 +245,8 @@ $("btn-regie").addEventListener("click", async () => {
 });
 
 async function suivante() {
+  clearInterval(minuteurSuite);
+  $("btn-suivante-2").textContent = "Question suivante";
   const { data, error } = await sb.rpc("salle_suivante", { p_code: salle, p_host_token: jeton });
   if (error || !data.ok) { alert("Impossible de passer a la question suivante."); return; }
   if (data.etat === "finished") {
@@ -275,6 +277,20 @@ async function suivante() {
   montre("question");
   lanceChrono();
   lanceSondage();
+}
+
+// Compte a rebours avant la question suivante, affiche sur le bouton pour
+// qu'on voie venir le depart et qu'on puisse l'avancer d'un clic.
+function programmeSuite(secondes) {
+  clearInterval(minuteurSuite);
+  let reste = secondes;
+  const btn = $("btn-suivante-2");
+  btn.textContent = "Question suivante (" + reste + ")";
+  minuteurSuite = setInterval(() => {
+    reste -= 1;
+    if (reste <= 0) { clearInterval(minuteurSuite); suivante(); }
+    else btn.textContent = "Question suivante (" + reste + ")";
+  }, 1000);
 }
 
 $("btn-suivante").addEventListener("click", suivante);
@@ -328,7 +344,12 @@ async function cloture() {
 
   // Le classement entre apres les trouvailles, pour qu'on les lise d'abord.
   const attente = Math.min(niches.length * 450 + 700, 2600);
-  setTimeout(() => dessineClassement($("classement"), data.top || [], true), attente);
+  setTimeout(() => {
+    dessineClassement($("classement"), data.top || [], true);
+    // Puis la manche suivante part toute seule : l'animateur n'a plus rien
+    // a cliquer de la soiree. Le bouton reste actif pour couper court.
+    programmeSuite(7);
+  }, attente);
 }
 
 function echappe(t) {
